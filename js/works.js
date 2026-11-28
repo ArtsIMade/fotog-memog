@@ -489,6 +489,6 @@ export const WORKS = RAW.map((w) => ({
   ...w,
   caption: `${w.place} · From the 2026 Collection.`,
   src: `assets/photos/${w.id}.jpg`,
-  tex: `assets/photos/${w.id}-tex.jpg`,
-  hi: `assets/photos/${w.id}-hi.jpg`,
+  tex: `assets/photos/${w.id}.jpg`, // the 3D room scales this down itself
+  hi: `assets/photos/${w.id}.jpg`,
 }));
