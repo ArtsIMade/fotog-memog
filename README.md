@@ -15,7 +15,7 @@ ES modules don't load from `file://`, so serve the folder:
 `python3 -m http.server` and open http://localhost:8000
 
 ## Edit the collection
-Titles, categories, captions and image sizes are in `js/works.js`. Compressed display images go in `assets/photos/` (`photo-NN.jpg` for the viewer, `photo-NN-tex.jpg` for the 3D textures). The untouched originals go in `assets/originals/`.
+Titles, styles, cities and image sizes are in `js/works.js`. Each photo has three files in `assets/photos/`: `photo-NN.jpg` (1200px with the © ArtsIMade watermark, used in the viewer and index), `photo-NN-hi.jpg` (1024px, loaded when you walk up to a frame) and `photo-NN-tex.jpg` (512px, for the 3D room). No full-size originals or camera metadata (EXIF/GPS) are published. The room has 60 frames, so up to 60 photos each appear at least once.
 
 ## Notes
 - DM Sans is bundled. Newsreader loads from Google Fonts and falls back to Georgia.

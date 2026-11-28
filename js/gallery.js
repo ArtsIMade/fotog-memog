@@ -264,33 +264,40 @@ export class Gallery {
       floor: this._mesh(annulus(R.innerR - 0.05, R.outerR + 0.05, 0, 180, 1)),
       ceiling: this._mesh(annulus(R.innerR - 0.05, R.outerR + 0.05, R.wallH, 180, -1)),
     };
-    // wood frame: 4 bars
-    const w = R.frameW, h = R.frameH, b = 0.075, d = 0.06, v = [];
-    box(v, -w / 2, w / 2, h / 2 - b, h / 2, 0, d);
-    box(v, -w / 2, w / 2, -h / 2, -h / 2 + b, 0, d);
-    box(v, -w / 2, -w / 2 + b, -h / 2 + b, h / 2 - b, 0, d);
-    box(v, w / 2 - b, w / 2, -h / 2 + b, h / 2 - b, 0, d);
-    this.meshes.wood = this._mesh(v);
-    this.meshes.mat = this._mesh(quad(w - 2 * b + 0.01, h - 2 * b + 0.01, 0.012));
-    this.meshes.shadow = this._mesh(quad(w + 0.5, h + 0.5, 0.004, 0.0, -0.08));
-    this.meshes.label = this._mesh(quad(w, w / 4, 0.004, 0, -h / 2 - 0.27));
-    // photo planes, contain-fit inside the mat (never cropped)
-    const boxW = w - 2 * b - 0.2, boxH = h - 2 * b - 0.2;
-    this.photoMeshes = this.works.map((wk) => {
-      const a = wk.w / wk.h; let pw, ph;
-      if (a > boxW / boxH) { pw = boxW; ph = boxW / a; } else { ph = boxH; pw = boxH * a; }
-      return this._mesh(quad(pw, ph, 0.018, 0, 0.02));
+    // Each work gets its own frame, cut to the photo's own proportions (never cropped).
+    // Photos share roughly the same picture area; the wood and mat wrap around them.
+    const AREA = 1.45, MAXW = 2.0, MAXH = 1.6, MAT = 0.13, b = 0.075, d = 0.06;
+    this.frameMeshes = this.works.map((wk) => {
+      const a = wk.w / wk.h;
+      let pw = Math.sqrt(AREA * a), ph = Math.sqrt(AREA / a);
+      if (pw > MAXW) { pw = MAXW; ph = pw / a; }
+      if (ph > MAXH) { ph = MAXH; pw = ph * a; }
+      const mw = pw + 2 * MAT, mh = ph + 2 * MAT;      // mat
+      const w = mw + 2 * b, h = mh + 2 * b;            // outer wood edge
+      const v = [];
+      box(v, -w / 2, w / 2, h / 2 - b, h / 2, 0, d);
+      box(v, -w / 2, w / 2, -h / 2, -h / 2 + b, 0, d);
+      box(v, -w / 2, -w / 2 + b, -h / 2 + b, h / 2 - b, 0, d);
+      box(v, w / 2 - b, w / 2, -h / 2 + b, h / 2 - b, 0, d);
+      return {
+        fw: w, fh: h,
+        wood: this._mesh(v),
+        mat: this._mesh(quad(mw + 0.01, mh + 0.01, 0.012)),
+        photo: this._mesh(quad(pw, ph, 0.018)),
+        shadow: this._mesh(quad(w + 0.5, h + 0.5, 0.004, 0.0, -0.08)),
+        label: this._mesh(quad(1.36, 1.36 / 4, 0.004, 0, -h / 2 - 0.27)),
+      };
     });
     // frames
     this.frames = [];
     const n = this.works.length;
     for (let i = 0; i < R.outerCount; i++) {
       const a = (i / R.outerCount) * TAU;
-      this.frames.push(this._frameAt('outer', a, R.outerFrameR, i % n, i));
+      this.frames.push(this._frameAt('outer', a, R.outerFrameR, i % n, i));  // works 1..36 on the outer wall
     }
     for (let j = 0; j < R.innerCount; j++) {
       const a = ((j + 0.5) / R.innerCount) * TAU;
-      this.frames.push(this._frameAt('inner', a, R.innerFrameR, (j + 2) % n, j));
+      this.frames.push(this._frameAt('inner', a, R.innerFrameR, (R.outerCount + j) % n, j));  // then continue on the inner wall
     }
   }
   _frameAt(ring, a, r, workIndex, slot) {
@@ -317,13 +324,14 @@ export class Gallery {
   _loadTextures() {
     this.photoTex = this.works.map(() => null);
     this.labelTex = this.works.map(() => null);
+    this.hiTex = new Map(); // workIndex -> texture, only for photos you approach
     this.works.forEach((wk, i) => {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => {
         // power-of-two canvas so WebGL1 can mipmap; UVs cover the whole plane, so the photo keeps its proportions.
-        const c = document.createElement('canvas'); c.width = c.height = 1024;
-        c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+        const c = document.createElement('canvas'); c.width = c.height = 512;
+        c.getContext('2d').drawImage(img, 0, 0, 512, 512);
         this.photoTex[i] = this._texture(c, true);
       };
       img.src = wk.tex;
@@ -335,6 +343,21 @@ export class Gallery {
     fontsReady.then(() => {
       this.works.forEach((wk, i) => { this.labelTex[i] = this._texture(this._labelCanvas(wk), true); });
     });
+  }
+  _loadHi(i) {
+    if (this.hiTex.has(i)) { const t = this.hiTex.get(i); this.hiTex.delete(i); this.hiTex.set(i, t); return; }
+    this.hiTex.set(i, null);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 1024;
+      c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      if (!this.hiTex.has(i)) return;
+      this.hiTex.set(i, this._texture(c, true));
+      while (this.hiTex.size > 4) { // keep GPU memory small on phones
+        const [k, t] = this.hiTex.entries().next().value; if (t) this.gl.deleteTexture(t); this.hiTex.delete(k);
+      }
+    };
+    img.src = this.works[i].hi;
   }
   _labelCanvas(wk) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
@@ -382,6 +405,7 @@ export class Gallery {
     const to = this._focusParams(frame);
     const targetTheta = this.theta + wrapPi(frame.angle - this.theta);
     this.focused = frame;
+    this._loadHi(frame.workIndex);
     this.mode = 'focusing';
     this.tween = {
       t0: performance.now(), dur: this.reduced.matches ? 0 : 950, animTheta: true,
@@ -487,7 +511,8 @@ export class Gallery {
       if (f.ring === 'outer' && t > tBlock) continue;
       const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
       const q = sub(p, f.center);
-      if (Math.abs(dot(q, f.right)) <= ROOM.frameW / 2 && Math.abs(q[1]) <= ROOM.frameH / 2) { best = f; bestT = t; }
+      const fm = this.frameMeshes[f.workIndex];
+      if (Math.abs(dot(q, f.right)) <= fm.fw / 2 && Math.abs(q[1]) <= fm.fh / 2) { best = f; bestT = t; }
     }
     return best;
   }
@@ -584,27 +609,27 @@ export class Gallery {
 
     gl.uniform3f(L.uColor, 0.725, 0.51, 0.29);
     gl.uniform1f(L.uAlpha, 1);
-    for (const f of visible) draw(this.meshes.wood, f.model, 4);
+    for (const f of visible) draw(this.frameMeshes[f.workIndex].wood, f.model, 4);
     gl.uniform1f(L.uAlpha, 0);
     gl.uniform3f(L.uColor, 0.965, 0.937, 0.894);
-    for (const f of visible) draw(this.meshes.mat, f.model, 4);
+    for (const f of visible) draw(this.frameMeshes[f.workIndex].mat, f.model, 4);
     gl.uniform1f(L.uAlpha, 1);
     gl.activeTexture(gl.TEXTURE0);
     for (const f of visible) {
-      const t = this.photoTex[f.workIndex]; if (!t) continue;
+      const t = this.hiTex.get(f.workIndex) || this.photoTex[f.workIndex]; if (!t) continue;
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.uniform1f(L.uHover, f === this.hover || f === this.focused ? 1 : 0);
-      draw(this.photoMeshes[f.workIndex], f.model, 5);
+      draw(this.frameMeshes[f.workIndex].photo, f.model, 5);
     }
     gl.uniform1f(L.uHover, 0);
 
     // transparent pass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    for (const f of visible) draw(this.meshes.shadow, f.model, 6);
+    for (const f of visible) draw(this.frameMeshes[f.workIndex].shadow, f.model, 6);
     for (const f of visible) {
       const t = this.labelTex[f.workIndex]; if (!t) continue;
       gl.bindTexture(gl.TEXTURE_2D, t);
-      draw(this.meshes.label, f.model, 5);
+      draw(this.frameMeshes[f.workIndex].label, f.model, 5);
     }
     gl.depthMask(true); gl.disable(gl.BLEND);
   }

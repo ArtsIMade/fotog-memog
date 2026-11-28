@@ -49,7 +49,7 @@ function renderIndex() {
     const li = document.createElement('li');
     li.innerHTML = `
       <button type="button" class="card-open" aria-label="Open ${w.title} full size">
-        <span class="frame"><span class="mat"><img src="${w.src}" alt="${w.title}, photograph by ${PHOTOGRAPHER}" loading="lazy" width="${w.w}" height="${w.h}"></span></span>
+        <span class="frame-wrap"><span class="frame"><span class="mat"><img class="${w.w >= w.h ? 'land' : 'port'}" src="${w.src}" alt="${w.title}, photograph by ${PHOTOGRAPHER}" loading="lazy" width="${w.w}" height="${w.h}"></span></span></span>
       </button>
       <div class="card-meta">
         <div><h3>${w.title}</h3><p>${w.category} · ${w.place} — ${PHOTOGRAPHER}</p></div>
@@ -105,8 +105,6 @@ function fillViewer(i, swap) {
   $('#vKicker').textContent = `${w.category} · ${w.place}`;
   $('#vTitle').textContent = w.title;
   $('#vCaption').textContent = w.caption;
-  $('#vSource').href = w.original;
-  $('#vSource').setAttribute('aria-label', `View original file of ${w.title} (opens in a new tab)`);
   bindHeart($('#vHeart'), w);
 }
 function openViewer(i) {
