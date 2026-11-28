@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arts I Made</title>
+  <meta name="description" content="2026 Collection: photography by ArtsIMade. Street, travel and architecture from Dalat, hung in a walk-through circular gallery.">
+  <meta name="theme-color" content="#fbf5ed">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf5ed'/%3E%3Crect x='8' y='6' width='16' height='20' fill='none' stroke='%23b9824a' stroke-width='3'/%3E%3Crect x='12' y='10' width='8' height='12' fill='%234a2340'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="preload" href="assets/fonts/DMSans.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#index">Skip to the photo index</a>
+
+  <header class="bar">
+    <a class="brand" href="#gallery" aria-label="Arts I Made: back to the gallery">
+      <span class="brand-name">Arts I Made</span>
+      <span class="brand-sub">photography / best of the best</span>
+    </a>
+
+    <div class="views" role="group" aria-label="View">
+      <button type="button" class="seg" data-view="gallery" aria-pressed="true">Gallery</button>
+      <button type="button" class="seg" data-view="index" aria-pressed="false">Index</button>
+    </div>
+
+    <nav class="actions" aria-label="Collection">
+      <div class="menu">
+        <button type="button" class="btn quiet" id="worksBtn" aria-expanded="false" aria-controls="worksMenu"><span class="long">Selected work</span><span class="short">Works</span></button>
+        <ul class="menu-list" id="worksMenu" hidden></ul>
+      </div>
+      <button type="button" class="btn quiet" id="aboutBtn" aria-haspopup="dialog">About<span class="long"> the work</span></button>
+      <button type="button" class="btn quiet saved-btn" id="savedBtn" aria-haspopup="dialog">
+        <span aria-hidden="true">♡</span> <span class="saved-label">Saved</span> <span class="count" id="savedCount">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="gallery" id="gallery" aria-label="Walk-through gallery">
+      <canvas id="room" aria-label="A circular gallery room. Scroll, drag or use the arrow keys to walk; click a photograph to come closer." role="img"></canvas>
+
+      <div class="hero" aria-hidden="false">
+        <p class="eyebrow">2026 Collection</p>
+        <h1 class="hero-title">DALAT.</h1>
+        <p class="hero-cats">STREET / TRAVEL / ARCHITECTURE</p>
+      </div>
+
+      <p class="hint" id="hint">Scroll or drag to wander <span aria-hidden="true">·</span> Click a photograph to come closer</p>
+
+      <div class="walk" role="group" aria-label="Walk">
+        <button type="button" class="round" id="walkBack" aria-label="Walk back">‹</button>
+        <button type="button" class="round" id="walkFwd" aria-label="Walk forward">›</button>
+      </div>
+
+      <div class="focus-card" id="focusCard" hidden>
+        <div class="focus-meta">
+          <p class="focus-kicker" id="focusKicker"></p>
+          <h2 class="focus-title" id="focusTitle"></h2>
+          <p class="focus-credit">Photograph by ArtsIMade</p>
+        </div>
+        <div class="focus-actions">
+          <button type="button" class="btn primary" id="openMemory">Open memory</button>
+          <button type="button" class="heart" id="focusHeart" aria-pressed="false" aria-label="Save to shortlist"><span aria-hidden="true">♡</span></button>
+          <button type="button" class="btn quiet" id="backWalk">Back to walking</button>
+        </div>
+      </div>
+      <p class="sr-only" aria-live="polite" id="liveFocus"></p>
+    </section>
+
+    <section class="index" id="index" aria-labelledby="indexTitle" hidden>
+      <div class="index-inner">
+        <header class="index-head">
+          <p class="eyebrow">Gallery index</p>
+          <h2 id="indexTitle">2026 Collection</h2>
+          <p class="index-note" id="glNote" hidden>The walk-through room needs WebGL, which isn't available in this browser, so the collection is shown here as an index.</p>
+        </header>
+        <ul class="grid" id="grid"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-size viewer -->
+  <dialog class="viewer" id="viewer" aria-labelledby="vTitle">
+    <div class="v-stage">
+      <img id="vImg" alt="">
+      <button type="button" class="round v-prev" id="vPrev" aria-label="Previous photograph">‹</button>
+      <button type="button" class="round v-next" id="vNext" aria-label="Next photograph">›</button>
+    </div>
+    <aside class="v-side">
+      <div class="v-top">
+        <span class="v-count" id="vCount"></span>
+        <div class="v-tools">
+          <button type="button" class="heart" id="vHeart" aria-pressed="false" aria-label="Save to shortlist"><span aria-hidden="true">♡</span></button>
+          <button type="button" class="round close" id="vClose" aria-label="Close viewer">×</button>
+        </div>
+      </div>
+      <p class="eyebrow" id="vKicker"></p>
+      <h2 class="v-title" id="vTitle"></h2>
+      <p class="v-caption" id="vCaption"></p>
+      <p class="v-credit">Photograph by <strong>ArtsIMade</strong></p>
+      <a class="v-source" id="vSource" href="#" target="_blank" rel="noopener">View original file <span aria-hidden="true">↗</span></a>
+      <p class="v-keys">← → to move between works · Esc to close</p>
+    </aside>
+  </dialog>
+
+  <!-- About -->
+  <dialog class="panel" id="about" aria-labelledby="aboutTitle">
+    <button type="button" class="round close" data-close aria-label="Close">×</button>
+    <p class="eyebrow">About the work</p>
+    <h2 id="aboutTitle">A room with no first picture.</h2>
+    <p>The 2026 Collection is hung the way it was made: by walking. The photographs by ArtsIMade come from the streets, buildings and mountain roads around Dalat. Here they line a ring-shaped room where the path loops back on itself, so the walk has no start and no finish.</p>
+    <p>Each work repeats around the room on both walls. A picture comes back on the far side of a corner, seen again in different company, much as a street looks different on the walk home. Wander until something stops you, then step closer.</p>
+    <p>Every frame and caption is credited to the photographer. Originals open from the full-size view, and nothing in the frames is cropped.</p>
+    <p class="muted">Scroll, drag or use the arrow keys to walk. Click a photograph to approach it, and click it again (or press Open memory) to see it full size. Save works with ♡ to build a shortlist in this browser.</p>
+  </dialog>
+
+  <!-- Saved shortlist -->
+  <dialog class="panel" id="saved" aria-labelledby="savedTitle">
+    <button type="button" class="round close" data-close aria-label="Close">×</button>
+    <p class="eyebrow">Your shortlist</p>
+    <h2 id="savedTitle">Saved photographs</h2>
+    <ul class="saved-list" id="savedList"></ul>
+    <div class="empty" id="savedEmpty">
+      <p><strong>Nothing saved yet.</strong></p>
+      <p>Tap ♡ on any photograph, in the room, the index or the full-size view, and it waits for you here. Your shortlist is kept in this browser only.</p>
+      <button type="button" class="btn secondary" id="emptyToIndex">Browse the index</button>
+    </div>
+    <button type="button" class="btn quiet clear" id="clearSaved" hidden>Clear shortlist</button>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
